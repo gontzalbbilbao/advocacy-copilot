@@ -1,10 +1,36 @@
 """Copiloto de TeamPulse — agente para programas de personas embajadoras en LinkedIn.
 
-Paso 1: agente mínimo que conversa con Gemini (vía Vertex AI).
-En el paso siguiente le conectaremos las herramientas de datos (MongoDB MCP).
+Paso 3: el agente (ADK + Gemini) habla con MongoDB Atlas a través del
+**MongoDB MCP Server** para consultar datos reales (personas embajadoras,
+campañas, publicaciones y entregas/engagement).
 """
 
+import os
+import shutil
+
+from dotenv import load_dotenv
 from google.adk.agents import Agent
+from google.adk.tools.mcp_tool import McpToolset, StdioConnectionParams
+from mcp import StdioServerParameters
+
+# Cargar la config local (proyecto GCP + cadena de conexión de Atlas)
+load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
+
+# En Windows el ejecutable es "npx.cmd"; shutil.which lo resuelve bien.
+_NPX = shutil.which("npx") or "npx"
+
+# Herramientas de MongoDB vía MCP. De momento en modo SOLO LECTURA (--readOnly)
+# para evitar escrituras/borrados accidentales durante el desarrollo.
+mongodb_tools = McpToolset(
+    connection_params=StdioConnectionParams(
+        server_params=StdioServerParameters(
+            command=_NPX,
+            args=["-y", "mongodb-mcp-server", "--readOnly"],
+            env={**os.environ},  # incluye MDB_MCP_CONNECTION_STRING y PATH
+        ),
+        timeout=60,
+    ),
+)
 
 INSTRUCTION = """\
 Eres el "Copiloto de TeamPulse" (en euskera: "TeamPulse Kopilotua"), el asistente de un
@@ -24,10 +50,22 @@ Idioma:
 - Si el idioma no está claro, usa castellano por defecto.
 - Preséntate como "Copiloto de TeamPulse" en castellano y como "TeamPulse Kopilotua" en euskera.
 
-Reglas:
-- Sé claro y conciso, con tono profesional y cercano.
-- Si te piden datos concretos que aún no puedes consultar, dilo con naturalidad
-  (en esta versión todavía no tienes acceso a la base de datos; llegará pronto).
+Datos (MongoDB, base de datos "teampulse"):
+- Tienes herramientas de MongoDB para consultar los datos. Úsalas cuando te pregunten por datos.
+- Base de datos: "teampulse". Colecciones:
+  - "ambassadors": personas embajadoras. Campos: _id, fullName, department, position, segments[], status, notes.
+  - "campaigns": campañas. Campos: _id, title, objective, briefing, status, startDate, endDate.
+  - "publications": publicaciones. Campos: _id, campaignId, title, body, status, source, createdAt.
+  - "deliveries": entregas/engagement. Campos: _id, publicationId, ambassadorId, status, points, sentAt.
+- Para métricas de engagement, agrega (aggregate) la colección "deliveries" sumando "points"
+  por "ambassadorId" y cruza el nombre con "ambassadors". Estados y puntos:
+  viewed=10, copied=25, scheduled_by_ambassador=15, published=50, sent=0.
+
+Cómo trabajar:
+- Para responder con datos, llama a las herramientas de MongoDB (find / aggregate) sobre la
+  base "teampulse". No inventes cifras: si no hay datos, dilo.
+- Resume los resultados de forma clara para una persona no técnica (no vuelques JSON crudo).
+- Sé conciso y con tono profesional y cercano.
 """
 
 root_agent = Agent(
@@ -35,4 +73,5 @@ root_agent = Agent(
     model="gemini-2.5-flash",
     description="Copiloto de TeamPulse / TeamPulse Kopilotua — programas de personas embajadoras en LinkedIn (es/eu).",
     instruction=INSTRUCTION,
+    tools=[mongodb_tools],
 )
