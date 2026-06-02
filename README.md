@@ -29,7 +29,7 @@ python -m venv .venv
 pip install -r requirements.txt
 
 # 2. Configurar variables
-cp advocacy_agent/.env.example advocacy_agent/.env
+cp copiloto_teampulse/.env.example copiloto_teampulse/.env
 #   y rellenar GOOGLE_CLOUD_PROJECT y (en el Paso 2) MDB_MCP_CONNECTION_STRING
 
 # 3. Lanzar el agente con la UI de desarrollo de ADK

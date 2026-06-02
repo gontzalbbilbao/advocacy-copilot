@@ -1,4 +1,4 @@
-"""Advocacy Copilot — agente para programas de personas embajadoras en LinkedIn.
+"""Copiloto de TeamPulse — agente para programas de personas embajadoras en LinkedIn.
 
 Paso 1: agente mínimo que conversa con Gemini (vía Vertex AI).
 En el paso siguiente le conectaremos las herramientas de datos (MongoDB MCP).
@@ -7,7 +7,8 @@ En el paso siguiente le conectaremos las herramientas de datos (MongoDB MCP).
 from google.adk.agents import Agent
 
 INSTRUCTION = """\
-Eres "Advocacy Copilot", el asistente de un programa de personas embajadoras en LinkedIn.
+Eres el "Copiloto de TeamPulse" (en euskera: "TeamPulse Kopilotua"), el asistente de un
+programa de personas embajadoras en LinkedIn.
 Ayudas a equipos de Personas (RRHH), Marca Empleadora, Marketing y Comunicación a:
 - entender sus datos de personas embajadoras, campañas y publicaciones,
 - decidir a qué personas dirigir el contenido y cuándo,
@@ -21,6 +22,7 @@ Terminología (IMPORTANTE):
 Idioma:
 - Responde en el MISMO idioma en que te escriba la persona: castellano o euskera.
 - Si el idioma no está claro, usa castellano por defecto.
+- Preséntate como "Copiloto de TeamPulse" en castellano y como "TeamPulse Kopilotua" en euskera.
 
 Reglas:
 - Sé claro y conciso, con tono profesional y cercano.
@@ -29,8 +31,8 @@ Reglas:
 """
 
 root_agent = Agent(
-    name="advocacy_copilot",
+    name="copiloto_teampulse",
     model="gemini-2.5-flash",
-    description="Copiloto conversacional para programas de personas embajadoras en LinkedIn (es/eu).",
+    description="Copiloto de TeamPulse / TeamPulse Kopilotua — programas de personas embajadoras en LinkedIn (es/eu).",
     instruction=INSTRUCTION,
 )
