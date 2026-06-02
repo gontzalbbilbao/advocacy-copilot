@@ -35,6 +35,11 @@ def _mongo() -> MongoClient:
     return MongoClient(os.environ["MDB_MCP_CONNECTION_STRING"])
 
 
+def get_db():
+    """Devuelve la base de datos 'teampulse' (cliente reutilizado)."""
+    return _mongo()[DB]
+
+
 def get_embedding(text: str) -> list[float]:
     """Devuelve el vector de embedding (768 dims) de un texto."""
     resp = _genai_client().models.embed_content(model=EMBEDDING_MODEL, contents=[text])
