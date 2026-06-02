@@ -1,0 +1,3 @@
+google-adk==2.1.0
+# El servidor MongoDB MCP se ejecuta vía Node (npx mongodb-mcp-server),
+# no es una dependencia de Python.
