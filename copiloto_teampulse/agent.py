@@ -13,6 +13,8 @@ from google.adk.agents import Agent
 from google.adk.tools.mcp_tool import McpToolset, StdioConnectionParams
 from mcp import StdioServerParameters
 
+from .vector_search import buscar_publicaciones_similares
+
 # Cargar la config local (proyecto GCP + cadena de conexión de Atlas)
 load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
 
@@ -61,9 +63,16 @@ Datos (MongoDB, base de datos "teampulse"):
   por "ambassadorId" y cruza el nombre con "ambassadors". Estados y puntos:
   viewed=10, copied=25, scheduled_by_ambassador=15, published=50, sent=0.
 
+Búsqueda semántica (RAG):
+- Tienes la herramienta "buscar_publicaciones_similares" para encontrar publicaciones
+  anteriores parecidas a un tema (búsqueda por significado, no por palabra exacta).
+- Úsala cuando te pregunten "¿qué hemos publicado sobre X?" y, sobre todo, ANTES de redactar
+  un borrador, para inspirarte en lo que funcionó y NO repetir contenido ya compartido.
+
 Cómo trabajar:
 - Para responder con datos, llama a las herramientas de MongoDB (find / aggregate) sobre la
   base "teampulse". No inventes cifras: si no hay datos, dilo.
+- Para "qué se ha contado sobre un tema" o evitar repetir, usa "buscar_publicaciones_similares".
 - Resume los resultados de forma clara para una persona no técnica (no vuelques JSON crudo).
 - Sé conciso y con tono profesional y cercano.
 """
@@ -73,5 +82,5 @@ root_agent = Agent(
     model="gemini-2.5-flash",
     description="Copiloto de TeamPulse / TeamPulse Kopilotua — programas de personas embajadoras en LinkedIn (es/eu).",
     instruction=INSTRUCTION,
-    tools=[mongodb_tools],
+    tools=[mongodb_tools, buscar_publicaciones_similares],
 )

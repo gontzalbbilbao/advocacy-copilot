@@ -41,7 +41,7 @@ adk web
 - [x] Paso 1 — Esqueleto + agente Gemini básico
 - [x] Paso 2 — MongoDB Atlas + datos demo
 - [x] Paso 3 — Conexión del MCP (lectura de datos)
-- [ ] Paso 4 — Búsqueda semántica (RAG)
+- [x] Paso 4 — Búsqueda semántica (RAG)
 - [ ] Paso 5 — Acciones (generar/guardar borradores)
 - [ ] Paso 6 — UI de chat + despliegue en Cloud Run
 - [ ] Paso 7 — Vídeo + entrega en Devpost
