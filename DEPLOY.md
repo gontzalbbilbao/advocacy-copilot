@@ -10,7 +10,7 @@ Proyecto GCP: `team-pulse-497607` · Región sugerida: `europe-southwest1` (o `u
 gcloud secrets create MDB_MCP_CONNECTION_STRING --project team-pulse-497607 \
   --replication-policy=automatic
 # Pega el connection string cuando lo pida (o usa --data-file=-):
-printf '%s' 'mongodb+srv://USUARIO:PASSWORD@cluster0.j7fbsen.mongodb.net/?appName=Cluster0' \
+printf '%s' 'mongodb+srv://USUARIO:PASSWORD@cluster0.xxxxx.mongodb.net/?appName=Cluster0' \
   | gcloud secrets versions add MDB_MCP_CONNECTION_STRING --project team-pulse-497607 --data-file=-
 
 # Permitir a la service account de Cloud Run leer el secreto:
