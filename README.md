@@ -69,28 +69,9 @@ Ejemplos para probar: *"¿Quién tiene más puntos de engagement?"*, *"¿Qué he
 sobre innovación?"*, *"Genera un borrador para la Semana de la Innovación dirigido a
 operaciones, sin repetir lo ya publicado, y guárdalo."*
 
-## Estado del proyecto
+## Despliegue
 
-- [x] Paso 1 — Esqueleto + agente Gemini
-- [x] Paso 2 — MongoDB Atlas + datos demo
-- [x] Paso 3 — Conexión del MCP (lectura de datos reales)
-- [x] Paso 4 — Búsqueda semántica (Atlas Vector Search)
-- [x] Paso 5 — Acciones: generar y guardar borradores
-- [x] Paso 6 — Empaquetado para Cloud Run **(preparado; sin desplegar por seguridad/coste)**
-- [ ] Paso 7 — Vídeo (≤3 min) + descripción + entrega en Devpost
-
-## Pasos pendientes
-
-1. **Desplegar a Cloud Run** cuando vayamos a presentar (ver [DEPLOY.md](./DEPLOY.md)).
-   Mantener **privado** hasta la ventana de evaluación; hacer público solo entonces; vigilar
-   coste con `--max-instances` y alertas de presupuesto.
-2. **Repo público + OSS**: crear el repositorio en GitHub (público) con la licencia MIT ya
-   incluida, y subir este código.
-3. **Vídeo de demostración** (≤3 min, YouTube/Vimeo, en inglés o con subtítulos en inglés):
-   mostrar el agente consultando datos, búsqueda semántica y generación/guardado de borradores.
-4. **Descripción en Devpost**: resumen, tecnologías (Google Cloud + ADK + Gemini + MongoDB MCP),
-   datos usados y aprendizajes. Adjuntar URL de la demo + URL del repo + vídeo.
-5. (Opcional, post-hackathon) Integrar el copiloto dentro de TeamPulse como feature de producto.
+El agente se empaqueta para **Google Cloud Run** (ver [DEPLOY.md](./DEPLOY.md)).
 
 ## Licencia
 
