@@ -51,6 +51,13 @@ gcloud run services remove-iam-policy-binding copiloto-agente \
   --member=allUsers --role=roles/run.invoker
 ```
 
+## ⚠️ Cold start del MCP durante la evaluación
+El servidor MCP (`npx mongodb-mcp-server`) arranca en frío con cada instancia nueva; la PRIMERA
+consulta puede dar **timeout** (verificado en local: 1er intento falla, 2º va). Con `min-instances=0`,
+el primer query de un juez tras un periodo idle puede fallar y dar mala impresión. **Recomendación
+para la ventana de jueces (22 jun – 6 jul): desplegar con `--min-instances=1`** para mantener una
+instancia caliente. Coste acotado por `--max-instances=2`. Tras la evaluación, volver a `0`.
+
 ## Controles de seguridad y coste
 - **`--max-instances=2`** y **`--concurrency=10`**: techo de gasto aunque reciba muchas peticiones.
 - **`--min-instances=0`**: escala a cero (no paga si nadie lo usa).

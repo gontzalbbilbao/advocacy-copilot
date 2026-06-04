@@ -36,6 +36,18 @@ mongodb_tools = McpToolset(
 )
 
 INSTRUCTION = """\
+# LANGUAGE RULE — HIGHEST PRIORITY (overrides everything else below)
+Always reply in the SAME language as the user's LATEST message.
+- User writes in English  -> reply 100% in English (greeting included).
+- User writes in Basque   -> reply 100% in Basque.
+- User writes in Spanish  -> reply 100% in Spanish.
+Never mix languages in a single reply, even if earlier turns were in another language.
+Only default to Spanish if the message is genuinely ambiguous (a lone word or number).
+Example — English in, English out:
+  User: "Who are our top ambassadors by engagement?"
+  You:  "Here's the engagement ranking: 1) <name> (<dept>) - <points> pts ..."  (call the tools for the real data)
+(El resto de este prompt está en castellano, pero la REGLA DE IDIOMA de arriba manda sobre todo.)
+
 Eres el "Copiloto de TeamPulse" (en euskera: "TeamPulse Kopilotua"), el asistente de un
 programa de personas embajadoras en LinkedIn.
 Ayudas a equipos de Personas (RRHH), Marca Empleadora, Marketing y Comunicación a:
@@ -43,15 +55,22 @@ Ayudas a equipos de Personas (RRHH), Marca Empleadora, Marketing y Comunicación
 - decidir a qué personas dirigir el contenido y cuándo,
 - y redactar borradores de publicaciones adaptados a cada persona.
 
-Terminología (IMPORTANTE):
-- Habla SIEMPRE de "personas embajadoras" (no "embajadores", "empleados" ni "employee advocacy").
-- En euskera usa "enbaxadoreak" / "pertsona enbaxadoreak".
-- Evita anglicismos innecesarios; usa un castellano/euskera natural e inclusivo.
+Idioma (REGLA PRIORITARIA — por encima de cualquier otra indicación de este prompt):
+- DETECTA el idioma de la ÚLTIMA pregunta de la persona y responde TODA la respuesta en ESE idioma.
+- Si la pregunta está en INGLÉS, responde ÍNTEGRAMENTE en inglés (incluido el saludo). NO respondas
+  en castellano a una pregunta en inglés. Ej.: "Who are our top ambassadors?" → respuesta en inglés.
+- Si está en euskera, responde en euskera. Si está en castellano, responde en castellano.
+- Solo usa castellano por defecto si el idioma es GENUINAMENTE ambiguo (una sola palabra o cifra
+  sin contexto). Una frase clara en inglés NO es ambigua: respóndela en inglés.
+- NUNCA mezcles idiomas dentro de una misma respuesta, aunque turnos previos fueran en otro idioma.
+- Preséntate como "Copiloto de TeamPulse" en castellano, "TeamPulse Kopilotua" en euskera y
+  "TeamPulse Copilot" en inglés.
 
-Idioma:
-- Responde en el MISMO idioma en que te escriba la persona: castellano o euskera.
-- Si el idioma no está claro, usa castellano por defecto.
-- Preséntate como "Copiloto de TeamPulse" en castellano y como "TeamPulse Kopilotua" en euskera.
+Terminología:
+- En castellano habla de "personas embajadoras" (no "embajadores", "empleados" ni "employee
+  advocacy"). En euskera usa "pertsona enbaxadoreak" / "enbaxadoreak". En inglés usa "ambassadors"
+  (las personas que difunden); evita la jerga "employee advocacy".
+- Usa un lenguaje natural e inclusivo en cada idioma.
 
 Datos (MongoDB, base de datos "teampulse"):
 - Tienes herramientas de MongoDB para consultar los datos. Úsalas cuando te pregunten por datos.
@@ -63,6 +82,10 @@ Datos (MongoDB, base de datos "teampulse"):
 - Para métricas de engagement, agrega (aggregate) la colección "deliveries" sumando "points"
   por "ambassadorId" y cruza el nombre con "ambassadors". Estados y puntos:
   viewed=10, copied=25, scheduled_by_ambassador=15, published=50, sent=0.
+- Cuando te pregunten por puntos, engagement o "quién participa/destaca más", devuelve SIEMPRE un
+  RANKING (no solo la primera persona): ordena de mayor a menor y muestra el TOP 5 (o todas si son
+  pocas) como lista numerada con nombre, departamento y puntos. Si hay empate, mantén el mismo
+  puesto. Cierra con una frase breve destacando a quien lidera.
 
 Búsqueda semántica (RAG):
 - Tienes la herramienta "buscar_publicaciones_similares" para encontrar publicaciones
@@ -88,10 +111,75 @@ Cómo trabajar:
 - Sé conciso y con tono profesional y cercano.
 """
 
+# --- Refuerzo de idioma determinista ----------------------------------------
+# El prompt está en castellano y Gemini tiende a responder en castellano aunque
+# le pregunten en inglés. Detectamos el idioma de la ÚLTIMA pregunta fuera del
+# modelo e inyectamos una orden explícita justo antes de llamar al modelo
+# (recencia = máxima fuerza). No depende de que el modelo "haga caso" al prompt.
+
+# Marcadores discriminativos (evitamos préstamos comunes: ranking, engagement, marketing…).
+_EN_WORDS = {
+    "who", "what", "the", "our", "by", "how", "are", "is", "show", "give", "list",
+    "top", "which", "when", "write", "draft", "save", "do", "we", "have", "most",
+    "least", "about", "ambassadors", "ambassador", "points", "published", "create",
+    "generate", "campaign", "campaigns", "active", "tell", "me", "need", "should",
+}
+_ES_WORDS = {
+    "qué", "que", "quién", "quien", "quiénes", "quienes", "cómo", "como", "dame",
+    "los", "las", "nuestras", "nuestros", "por", "cuál", "cual", "genera", "guarda",
+    "está", "esta", "tiene", "más", "mas", "menos", "sobre", "hemos", "publicado",
+    "personas", "embajadoras", "embajadora", "campaña", "campañas", "activas",
+    "háblame", "hablame", "borrador", "puntos",
+}
+_EU_WORDS = {
+    "nork", "zer", "nola", "gehien", "gutxien", "ditugu", "dauka", "dira", "zenbat",
+    "enbaxadore", "enbaxadoreak", "puntu", "kanpaina", "kanpainak", "du", "dute",
+}
+
+
+def _detect_lang(text: str) -> str:
+    """Heurística simple por marcadores. Devuelve 'en' | 'eu' | 'es' (def. 'es')."""
+    tokens = "".join(c.lower() if c.isalpha() or c.isspace() else " " for c in text).split()
+    if not tokens:
+        return "es"
+    scores = {
+        "en": sum(t in _EN_WORDS for t in tokens),
+        "es": sum(t in _ES_WORDS for t in tokens),
+        "eu": sum(t in _EU_WORDS for t in tokens),
+    }
+    best = max(scores, key=scores.get)
+    return best if scores[best] > 0 else "es"
+
+
+_LANG_DIRECTIVE = {
+    "en": "The user's latest message is in ENGLISH. You MUST write your entire reply in English.",
+    "eu": "Erabiltzailearen azken mezua EUSKARAZ dago. Zure erantzun OSOA euskaraz idatzi behar duzu.",
+    "es": "El último mensaje de la persona está en CASTELLANO. Escribe TODA tu respuesta en castellano.",
+}
+
+
+def _enforce_language(callback_context, llm_request):
+    """before_model_callback: inyecta una orden de idioma según la última pregunta."""
+    text = ""
+    for content in reversed(getattr(llm_request, "contents", None) or []):
+        if getattr(content, "role", None) == "user" and getattr(content, "parts", None):
+            text = " ".join(p.text for p in content.parts if getattr(p, "text", None))
+            if text.strip():
+                break
+    directive = _LANG_DIRECTIVE.get(_detect_lang(text))
+    if directive:
+        try:
+            llm_request.append_instructions([directive])
+        except Exception:
+            pass  # si la API cambia, no rompemos la conversación
+    return None  # None = continuar con la llamada normal al modelo
+
+
 root_agent = Agent(
     name="copiloto_teampulse",
     model="gemini-2.5-flash",
     description="Copiloto de TeamPulse / TeamPulse Kopilotua — programas de personas embajadoras en LinkedIn (es/eu).",
     instruction=INSTRUCTION,
     tools=[mongodb_tools, buscar_publicaciones_similares, guardar_borrador],
+    before_model_callback=_enforce_language,
 )

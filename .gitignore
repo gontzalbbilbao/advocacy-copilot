@@ -5,3 +5,7 @@ __pycache__/
 .env
 *.local
 .DS_Store
+
+# Notas internas de producción (no publicar)
+VIDEO_PRODUCCION.md
+DEVPOST.md
